@@ -122,7 +122,6 @@
      "label": "Dynamic Report Filters"
     },
     {
-     "depends_on": "eval:doc.dynamic_date_period !== 'Previous Month End'",
      "fieldname": "from_date_field",
      "fieldtype": "Select",
      "label": "From Date Field"
@@ -130,8 +129,7 @@
     {
      "fieldname": "to_date_field",
      "fieldtype": "Select",
-     "label": "To Date Field",
-     "mandatory_depends_on": "eval:doc.report_type !== 'Report Builder' && doc.dynamic_date_period === 'Previous Month End'"
+     "label": "To Date Field"
     },
     {
      "fieldname": "column_break_17",
@@ -141,7 +139,7 @@
      "fieldname": "dynamic_date_period",
      "fieldtype": "Select",
      "label": "Period",
-     "options": "\nDaily\nWeekly\nMonthly\nPrevious Month End\nQuarterly\nHalf Yearly\nYearly"
+     "options": "\nDaily\nWeekly\nMonthly\nQuarterly\nHalf Yearly\nYearly"
     },
     {
      "fieldname": "email_settings",

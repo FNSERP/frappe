@@ -163,8 +163,17 @@ frappe.ui.form.on("Auto Email Report", {
 			});
 
 			table.on("click", function () {
+				const fields = report_filters.map((field) => {
+					if (
+						frm.doc.dynamic_date_period === "Previous Month End" &&
+						field.fieldname === frm.doc.to_date_field
+					) {
+						return { ...field, reqd: 0 };
+					}
+					return field;
+				});
 				dialog = new frappe.ui.Dialog({
-					fields: report_filters,
+					fields,
 					primary_action: function () {
 						var values = this.get_values();
 						if (values) {

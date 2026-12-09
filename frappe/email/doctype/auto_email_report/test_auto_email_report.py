@@ -1,6 +1,7 @@
 # Copyright (c) 2015, Frappe Technologies and Contributors
 # License: MIT. See LICENSE
 import json
+from unittest.mock import Mock, patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -41,6 +42,30 @@ class TestAutoEmailReport(FrappeTestCase):
 
 		self.assertEqual(auto_email_report.filters["from_date"], add_to_date(today(), weeks=-1))
 		self.assertEqual(auto_email_report.filters["to_date"], today())
+
+	def test_previous_month_end_sets_base_date_on_send(self):
+		auto_email_report = frappe.get_doc(
+			{
+				"doctype": "Auto Email Report",
+				"report": "Employee List for HR",
+				"report_type": "Script Report",
+				"dynamic_date_period": "Previous Month End",
+				"to_date_field": "base_date",
+				"filter_meta": json.dumps([{"fieldname": "base_date", "label": "Base Date", "reqd": 1}]),
+				"send_if_data": 1,
+			}
+		)
+		auto_email_report.validate_mandatory_fields()
+
+		report = Mock()
+		report.get_data.return_value = ([], [])
+		with (
+			patch("frappe.email.doctype.auto_email_report.auto_email_report.today", return_value="2027-02-01"),
+			patch.object(frappe, "get_doc", return_value=report),
+		):
+			auto_email_report.send()
+
+		self.assertEqual(report.get_data.call_args.kwargs["filters"], {"base_date": "2027-01-31"})
 
 
 def get_auto_email_report():

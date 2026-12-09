@@ -13,7 +13,6 @@ from frappe.utils import (
 	add_to_date,
 	cint,
 	format_time,
-	get_first_day,
 	get_link_to_form,
 	get_url_to_report,
 	global_date_format,
@@ -76,21 +75,12 @@ class AutoEmailReport(Document):
 			)
 
 	def validate_mandatory_fields(self):
-		automatic_date_field = None
-		if self.uses_previous_month_end():
-			automatic_date_field = self.to_date_field
-			if not automatic_date_field:
-				frappe.throw(_("Select To Date Field for Previous Month End."))
-
+		# Check if all Mandatory Report Filters are filled by the User
 		filters = frappe.parse_json(self.filters) if self.filters else {}
 		filter_meta = frappe.parse_json(self.filter_meta) if self.filter_meta else {}
 		throw_list = []
 		for meta in filter_meta:
-			if (
-				meta.get("reqd")
-				and meta["fieldname"] != automatic_date_field
-				and not filters.get(meta["fieldname"])
-			):
+			if meta.get("reqd") and not filters.get(meta["fieldname"]):
 				throw_list.append(meta["label"])
 		if throw_list:
 			frappe.throw(
@@ -177,13 +167,9 @@ class AutoEmailReport(Document):
 		return "{}.{}".format(self.report.replace(" ", "-").replace("/", "-"), self.format.lower())
 
 	def prepare_dynamic_filters(self):
-		self.filters = frappe.parse_json(self.filters) if self.filters else {}
+		self.filters = frappe.parse_json(self.filters)
 
 		to_date = today()
-		if self.uses_previous_month_end():
-			self.filters[self.to_date_field] = add_to_date(get_first_day(to_date), days=-1, as_string=True)
-			return
-
 		from_date_value = {
 			"Daily": ("days", -1),
 			"Weekly": ("weeks", -1),
@@ -199,7 +185,7 @@ class AutoEmailReport(Document):
 		self.filters[self.to_date_field] = to_date
 
 	def send(self):
-		if self.filter_meta and not self.filters and not self.uses_previous_month_end():
+		if self.filter_meta and not self.filters:
 			frappe.throw(_("Please set filters value in Report Filter table."))
 
 		data = self.get_report_content()
@@ -226,12 +212,7 @@ class AutoEmailReport(Document):
 		)
 
 	def dynamic_date_filters_set(self):
-		return self.dynamic_date_period and self.to_date_field and (
-			self.from_date_field or self.uses_previous_month_end()
-		)
-
-	def uses_previous_month_end(self):
-		return self.report_type != "Report Builder" and self.dynamic_date_period == "Previous Month End"
+		return self.dynamic_date_period and self.from_date_field and self.to_date_field
 
 
 @frappe.whitelist()

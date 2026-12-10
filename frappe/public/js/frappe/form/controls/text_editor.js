@@ -147,38 +147,6 @@ frappe.ui.form.ControlTextEditor = class ControlTextEditor extends frappe.ui.for
 			e.stopPropagation();
 		});
 
-		// table commands
-		this.$wrapper.on("click", ".ql-table .ql-picker-item", (e) => {
-			const $target = $(e.currentTarget);
-			const action = $target.data().value;
-			e.preventDefault();
-
-			const table = this.quill.getModule("table");
-			if (action === "insert-table") {
-				table.insertTable(2, 2);
-			} else if (action === "insert-row-above") {
-				table.insertRowAbove();
-			} else if (action === "insert-row-below") {
-				table.insertRowBelow();
-			} else if (action === "insert-column-left") {
-				table.insertColumnLeft();
-			} else if (action === "insert-column-right") {
-				table.insertColumnRight();
-			} else if (action === "delete-row") {
-				table.deleteRow();
-			} else if (action === "delete-column") {
-				table.deleteColumn();
-			} else if (action === "delete-table") {
-				table.deleteTable();
-			}
-
-			if (action !== "delete-row") {
-				table.balanceTables();
-			}
-
-			e.preventDefault();
-		});
-
 		// font size dropdown
 		let $font_size_label = this.$wrapper.find(".ql-size .ql-picker-label:first");
 		let $default_font_size = this.$wrapper.find(".ql-size .ql-picker-item:first");
@@ -195,10 +163,41 @@ frappe.ui.form.ControlTextEditor = class ControlTextEditor extends frappe.ui.for
 		return this.value !== input_value;
 	}
 
+	handle_table_action(action) {
+		const table = this.quill.getModule("table");
+		if (action === "insert-table") {
+			table.insertTable(2, 2);
+		} else if (action === "insert-row-above") {
+			table.insertRowAbove();
+		} else if (action === "insert-row-below") {
+			table.insertRowBelow();
+		} else if (action === "insert-column-left") {
+			table.insertColumnLeft();
+		} else if (action === "insert-column-right") {
+			table.insertColumnRight();
+		} else if (action === "delete-row") {
+			table.deleteRow();
+		} else if (action === "delete-column") {
+			table.deleteColumn();
+		} else if (action === "delete-table") {
+			table.deleteTable();
+		}
+
+		if (action !== "delete-row") {
+			table.balanceTables();
+		}
+	}
+
 	get_quill_options() {
 		const options = {
 			modules: {
-				toolbar: this.get_toolbar_options(),
+				toolbar: {
+					container: this.get_toolbar_options(),
+					handlers: {
+						// Table menu values are commands, not Quill row IDs.
+						table: (action) => this.handle_table_action(action),
+					},
+				},
 				table: true,
 				imageResize: {},
 				magicUrl: true,

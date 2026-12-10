@@ -49,6 +49,32 @@ Table.create = (value) => {
 
 Quill.register(Table, true);
 
+const Delta = Quill.import("delta");
+const imported_table_rows = new WeakMap();
+
+function match_table_row(row, delta) {
+	const first_id = String(delta.ops[0]?.attributes?.table);
+	const mixed_ids = delta.ops.some((op) => String(op.attributes?.table) !== first_id);
+	if (!mixed_ids || row.querySelector("table")) return delta;
+
+	// Legacy cells can carry conflicting data-row values within one physical row.
+	// Allocate IDs per parsed document so repeated imports of the same HTML are stable.
+	const doc = row.ownerDocument;
+	let rows = imported_table_rows.get(doc);
+	if (!rows) {
+		const cells = doc.querySelectorAll("td[data-row]");
+		rows = { used: new Set(Array.from(cells, (cell) => cell.dataset.row)), next: 0 };
+		imported_table_rows.set(doc, rows);
+	}
+
+	let id;
+	do {
+		id = `row-import-${++rows.next}`;
+	} while (rows.used.has(id));
+	rows.used.add(id);
+	return delta.compose(new Delta().retain(delta.length(), { table: id }));
+}
+
 // link without href
 var Link = Quill.import("formats/link");
 
@@ -198,6 +224,7 @@ frappe.ui.form.ControlTextEditor = class ControlTextEditor extends frappe.ui.for
 						table: (action) => this.handle_table_action(action),
 					},
 				},
+				clipboard: { matchers: [["tr", match_table_row]] },
 				table: true,
 				imageResize: {},
 				magicUrl: true,
